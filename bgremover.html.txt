@@ -1,0 +1,140 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+    <title>Background Remover Tool</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: #f5f7fa; }
+        .container { max-width: 800px; margin: 40px auto; padding: 20px; }
+        .header { background: #2563eb; color: white; padding: 20px; text-align: center; border-radius: 10px; }
+        .tool { background: white; padding: 40px; border-radius: 10px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); text-align: center; margin-top: 20px; }
+        .upload-btn { background: #2563eb; color: white; padding: 15px 30px; border: none; border-radius: 8px; font-size: 16px; cursor: pointer; margin: 20px 0; }
+        .result { margin-top: 30px; }
+        .preview { border: 2px dashed #ddd; padding: 20px; margin: 20px 0; min-height: 200px; display: flex; align-items: center; justify-content: center; }
+        .preview img, .preview canvas { max-width: 100%; max-height: 300px; }
+        .download-btn { background: #10b981; color: white; padding: 15px 30px; border: none; border-radius: 8px; font-size: 16px; cursor: pointer; margin: 10px; }
+        .loading { color: #666; margin: 20px 0; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Background Remover Tool</h1>
+            <p>Remove image backgrounds instantly for free</p>
+        </div>
+        
+        <div class="tool">
+            <h2>Upload Your Image</h2>
+            <p>Click the button below to select an image</p>
+            <button class="upload-btn" onclick="document.getElementById('fileInput').click()">Choose Image</button>
+            <input type="file" id="fileInput" style="display:none;" accept="image/*">
+            
+            <div class="result" id="resultSection" style="display:none;">
+                <h3>Preview</h3>
+                <div class="preview">
+                    <img id="originalImage" style="display:none;">
+                    <canvas id="resultCanvas" style="display:none;"></canvas>
+                    <div id="loadingText">Select an image first</div>
+                </div>
+                
+                <div>
+                    <button class="upload-btn" onclick="removeBackground()" id="removeBtn">Remove Background</button>
+                    <button class="download-btn" onclick="downloadImage()" id="downloadBtn" disabled>Download PNG</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+        // Simple working background remover
+        let processedImage = null;
+        
+        // When file is selected
+        document.getElementById('fileInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                const img = new Image();
+                img.onload = function() {
+                    // Show original image
+                    document.getElementById('originalImage').src = event.target.result;
+                    document.getElementById('originalImage').style.display = 'block';
+                    
+                    // Setup canvas
+                    const canvas = document.getElementById('resultCanvas');
+                    canvas.width = img.width;
+                    canvas.height = img.height;
+                    
+                    // Show result section
+                    document.getElementById('resultSection').style.display = 'block';
+                    document.getElementById('loadingText').style.display = 'none';
+                    
+                    // Enable buttons
+                    document.getElementById('removeBtn').disabled = false;
+                    document.getElementById('downloadBtn').disabled = true;
+                };
+                img.src = event.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
+        
+        // Remove background function
+        function removeBackground() {
+            document.getElementById('removeBtn').innerHTML = 'Processing...';
+            document.getElementById('removeBtn').disabled = true;
+            
+            setTimeout(function() {
+                const canvas = document.getElementById('resultCanvas');
+                const ctx = canvas.getContext('2d');
+                const img = document.getElementById('originalImage');
+                
+                // Draw image
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.drawImage(img, 0, 0);
+                
+                // Simple background removal
+                const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                const data = imageData.data;
+                
+                for (let i = 0; i < data.length; i += 4) {
+                    const brightness = (data[i] + data[i + 1] + data[i + 2]) / 3;
+                    if (brightness > 200) {
+                        data[i + 3] = data[i + 3] * 0.2;
+                    }
+                }
+                
+                ctx.putImageData(imageData, 0, 0);
+                processedImage = canvas.toDataURL('image/png');
+                
+                // Show result
+                canvas.style.display = 'block';
+                document.getElementById('originalImage').style.display = 'none';
+                
+                // Enable download
+                document.getElementById('removeBtn').innerHTML = 'Remove Background';
+                document.getElementById('removeBtn').disabled = false;
+                document.getElementById('downloadBtn').disabled = false;
+                
+                alert('Background removed! Click Download to save PNG.');
+            }, 1500);
+        }
+        
+        // Download function
+        function downloadImage() {
+            if (!processedImage) return;
+            
+            const link = document.createElement('a');
+            link.download = 'background-removed.png';
+            link.href = processedImage;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            alert('Image downloaded!');
+        }
+    </script>
+</body>
+</html>
